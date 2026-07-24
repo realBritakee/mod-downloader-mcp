@@ -33,7 +33,7 @@ Available Group Names:
 
 Add to your `mcp_config.json`:
 
-### Option A: Via `npx` (After `npm publish` or `npm link`)
+### Option A: Via `npx`
 ```json
 {
   "mcpServers": {
