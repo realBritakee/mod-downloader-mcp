@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: minecraft-mcp
+Version: 0.2.0
+Summary: MCP server for Nexus Mods, CurseForge, Modrinth, Thunderstore, Steam Workshop, MDK management, documentation sync, and dev environment bootstrapping.
+Requires-Python: >=3.10

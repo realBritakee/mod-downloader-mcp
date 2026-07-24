@@ -1,4 +1,4 @@
-from nexusmods_mcp.server import escape_uri_path, rank_links
+from minecraft_mcp.core.utils import escape_uri_path, rank_links
 
 
 def link(name: str, short_name: str, uri: str = "https://example.invalid/file.zip"):
