@@ -16,25 +16,57 @@ pip install -e .
 
 ## ⚙️ IDE Configuration (`mcp_config.json`)
 
+All tools are **disabled by default**. Set `MINECRAFT_MCP_ENABLED_TOOLS` to activate the groups you need.
+
+Available Group Names:
+
+| Group | Activates |
+|---|---|
+| `modrinth` | 10 Modrinth tools |
+| `curseforge` | 9 CurseForge tools |
+| `nexus` | 7 Nexus Mods tools |
+| `thunderstore` | 5 Thunderstore tools |
+| `steam` | 4 Steam Workshop tools |
+| `git` | clone_source_reference, download_mdk_template |
+| `docs` | search_reference_code, sync_platform_documentation, search_platform_documentation |
+| `dev` | setup_dev_server, launch_dev_client, configure_mod_template, cleanup_workspace_references |
+
 Add to your `mcp_config.json`:
 
+### Option A: Via `npx` (After `npm publish` or `npm link`)
 ```json
 {
   "mcpServers": {
     "minecraft-mcp": {
-      "command": "python",
-      "args": ["-m", "minecraft_mcp.server"],
-      "cwd": "C:\\Users\\Knusp\\Documents\\GitHub\\Workspace New\\mcp\\minecraft-mcp",
+      "command": "npx",
+      "args": ["-y", "@britakee/minecraft-mcp"],
       "env": {
         "CURSEFORGE_API_KEY": "YOUR_CURSEFORGE_API_KEY",
-        "MODRINTH_API_KEY": "YOUR_MODRINTH_API_KEY"
+        "MODRINTH_API_KEY": "YOUR_MODRINTH_API_KEY",
+        "MINECRAFT_MCP_ENABLED_TOOLS": "modrinth,curseforge,dev,docs,git"
       }
     }
   }
 }
 ```
 
-
+### Option B: Direct Local Development (Python `cwd`)
+```json
+{
+  "mcpServers": {
+    "minecraft-mcp": {
+      "command": "python",
+      "args": ["-m", "minecraft_mcp.server"],
+      "cwd": "/path/to/cloned/minecraft-mcp",
+      "env": {
+        "CURSEFORGE_API_KEY": "YOUR_CURSEFORGE_API_KEY",
+        "MODRINTH_API_KEY": "YOUR_MODRINTH_API_KEY",
+        "MINECRAFT_MCP_ENABLED_TOOLS": "modrinth,curseforge,dev,docs,git"
+      }
+    }
+  }
+}
+```
 
 ---
 

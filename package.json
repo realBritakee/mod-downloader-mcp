@@ -1,0 +1,27 @@
+{
+  "name": "@britakee/minecraft-mcp",
+  "version": "0.2.1",
+  "description": "Minecraft MCP Server - Modrinth, CurseForge, MDKs, Docs, and Dev Tools",
+  "main": "bin/minecraft-mcp.js",
+  "bin": {
+    "minecraft-mcp": "bin/minecraft-mcp.js"
+  },
+  "scripts": {
+    "start": "node bin/minecraft-mcp.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/realBritakee/minecraft-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "minecraft",
+    "modrinth",
+    "curseforge",
+    "neoforge",
+    "forge",
+    "fabric"
+  ],
+  "author": "Britakee",
+  "license": "MIT"
+}

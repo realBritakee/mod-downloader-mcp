@@ -785,55 +785,47 @@ class McpServer:
         }
 
         # --- Tool filtering ---
-        # Collect tool names to remove from the active registry.
-        # Two tiers: (1) auto-disable when a platform's required API key is not set,
-        # (2) explicit opt-out via MINECRAFT_MCP_DISABLED_TOOLS env var in mcp_config.
-        to_disable: set[str] = set()
-
-        # Auto-disable platform groups when their required key is absent.
-        # Nexus and Thunderstore are always optional, so disable them unless a key is present.
-        if not config.api_key:
-            to_disable |= TOOL_GROUPS["nexus"]
-        if not config.thunderstore_api_key:
-            to_disable |= TOOL_GROUPS["thunderstore"]
-        # Steam Workshop search requires a key; details endpoints may work without one but
-        # disabling the whole group keeps the panel clean when no key is configured.
-        if not config.steam_api_key:
-            to_disable |= TOOL_GROUPS["steam"]
-
-        # Explicit opt-out: accept comma-separated group names or exact tool names.
-        # Example in mcp_config.json env block:
-        #   "MINECRAFT_MCP_DISABLED_TOOLS": "nexus,thunderstore,steam"
+        # Default: ALL tools are disabled. You must explicitly opt in via MINECRAFT_MCP_ENABLED_TOOLS.
+        # Set it in the env block of mcp_config.json to activate one or more groups.
         import os as _os
-        disabled_env = _os.environ.get("MINECRAFT_MCP_DISABLED_TOOLS", "")
+
+        enabled_env = _os.environ.get("MINECRAFT_MCP_ENABLED_TOOLS", "").strip()
+        if enabled_env:
+            # Build the allowed set from comma-separated group names or exact tool names
+            allowed: set[str] = set()
+            for entry in enabled_env.split(","):
+                entry = entry.strip().lower()
+                if entry in TOOL_GROUPS:
+                    # Expand a group alias into all its tool names
+                    allowed |= TOOL_GROUPS[entry]
+                elif entry:
+                    # Allow a single exact tool name
+                    allowed.add(entry)
+            # Remove every tool not explicitly allowed
+            for name in list(self.tools.keys()):
+                if name not in allowed:
+                    self.tools.pop(name)
+        else:
+            # No enabled tools configured: clear the registry entirely so the
+            # server starts cleanly with zero tools rather than silently doing nothing.
+            self.tools.clear()
+
+        # Optional secondary filter: remove specific tools from an already-enabled group.
+        # Example: enable curseforge but exclude the dependency resolver tool:
+        #   "MINECRAFT_MCP_DISABLED_TOOLS": "curseforge_download_with_dependencies"
+        disabled_env = _os.environ.get("MINECRAFT_MCP_DISABLED_TOOLS", "").strip()
         for entry in disabled_env.split(","):
             entry = entry.strip().lower()
             if not entry:
                 continue
             if entry in TOOL_GROUPS:
-                # Disable entire group by alias
-                to_disable |= TOOL_GROUPS[entry]
+                # Remove an entire group by alias
+                for name in TOOL_GROUPS[entry]:
+                    self.tools.pop(name, None)
             else:
-                # Disable a single exact tool name
-                to_disable.add(entry)
+                # Remove a single exact tool name
+                self.tools.pop(entry, None)
 
-        # Explicit opt-in: when set, ONLY the listed groups/tools are kept active.
-        # Example: "MINECRAFT_MCP_ENABLED_TOOLS": "modrinth,curseforge,git,docs,dev"
-        enabled_env = _os.environ.get("MINECRAFT_MCP_ENABLED_TOOLS", "")
-        if enabled_env.strip():
-            allowed: set[str] = set()
-            for entry in enabled_env.split(","):
-                entry = entry.strip().lower()
-                if entry in TOOL_GROUPS:
-                    allowed |= TOOL_GROUPS[entry]
-                elif entry:
-                    allowed.add(entry)
-            # Remove any tool not in the allowed set
-            to_disable |= set(self.tools.keys()) - allowed
-
-        # Apply the combined disable set
-        for name in to_disable:
-            self.tools.pop(name, None)
 
     def handle(self, message: dict[str, Any]) -> dict[str, Any] | None:
         """Dispatches incoming JSON-RPC messages to the appropriate handler."""
