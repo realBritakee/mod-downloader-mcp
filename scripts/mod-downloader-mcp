@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+PROJECT_ROOT=$(dirname -- "$SCRIPT_DIR")
+
+# Optional: source a local secrets file if you keep one, e.g.
+# SECRETS="$HOME/.secrets/mod-downloader-mcp.env"
+# if [ -f "$SECRETS" ]; then
+#   set -a
+#   . "$SECRETS"
+#   set +a
+# fi
+# Otherwise, set CURSEFORGE_API_KEY / MODRINTH_API_KEY / etc directly in your
+# MCP client's config (see README.md "Using with Antigravity IDE").
+
+PYTHONPATH=$PROJECT_ROOT${PYTHONPATH:+:$PYTHONPATH}
+export PYTHONPATH
+
+exec python3 -m nexusmods_mcp.server "$@"
