@@ -4,7 +4,7 @@ import os
 import re
 from typing import Any
 
-from minecraft_mcp.core.utils import (
+from modhelper_mcp.core.utils import (
     download_git_reference,
     download_git_template_path,
     find_workspace_root,
@@ -46,7 +46,7 @@ def handle_clone_reference(
 
         elif platform.lower() == "curseforge":
             # Fetch CurseForge mod links, preferring sourceUrl > websiteUrl > issuesUrl
-            from minecraft_mcp.core.utils import dict_or_empty
+            from modhelper_mcp.core.utils import dict_or_empty
             mod = curseforge_client.get_mod(int(project_id))
             links = dict_or_empty(mod.get("links"))
             source_url = links.get("sourceUrl") or ""

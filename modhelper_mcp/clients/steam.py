@@ -5,8 +5,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-from minecraft_mcp.core.config import Config
-from minecraft_mcp.core.utils import (
+from modhelper_mcp.core.config import Config
+from modhelper_mcp.core.utils import (
     clamp,
     dict_or_empty,
     download_uri,

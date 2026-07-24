@@ -1,8 +1,8 @@
-"""Minecraft-MCP server - lightweight dispatch entrypoint.
+"""ModHelper-MCP server - lightweight dispatch entrypoint.
 
-All tool handler logic lives in minecraft_mcp/tools/*.py.
-All API client logic lives in minecraft_mcp/clients/*.py.
-Shared utilities and configuration live in minecraft_mcp/core/*.py.
+All tool handler logic lives in modhelper_mcp/tools/*.py.
+All API client logic lives in modhelper_mcp/clients/*.py.
+Shared utilities and configuration live in modhelper_mcp/core/*.py.
 This file wires everything together and runs the JSON-RPC stdio loop.
 """
 
@@ -13,26 +13,72 @@ import json
 import sys
 from typing import Any, Callable
 
-from minecraft_mcp.core.config import Config
-from minecraft_mcp.core.utils import (
+from modhelper_mcp.core.config import Config
+from modhelper_mcp.core.utils import (
     read_messages,
     truncate_payload,
     write_message,
 )
-from minecraft_mcp.clients.nexus import NexusClient
-from minecraft_mcp.clients.curseforge import CurseForgeClient
-from minecraft_mcp.clients.modrinth import ModrinthClient
-from minecraft_mcp.clients.thunderstore import ThunderstoreClient
-from minecraft_mcp.clients.steam import SteamClient
-from minecraft_mcp.tools.git_manager import handle_clone_reference, handle_download_mdk_template
-from minecraft_mcp.tools.code_search import (
+from modhelper_mcp.clients.nexus import NexusClient
+from modhelper_mcp.clients.curseforge import CurseForgeClient
+from modhelper_mcp.clients.modrinth import ModrinthClient
+from modhelper_mcp.clients.thunderstore import ThunderstoreClient
+from modhelper_mcp.clients.steam import SteamClient
+from modhelper_mcp.tools.git_manager import handle_clone_reference, handle_download_mdk_template
+from modhelper_mcp.tools.code_search import (
     handle_sync_platform_documentation,
     handle_search_platform_documentation,
     handle_search_reference_code,
 )
-from minecraft_mcp.tools.dev_environment import handle_setup_dev_server, handle_launch_dev_client
-from minecraft_mcp.tools.template_config import handle_configure_template
-from minecraft_mcp.tools.cleanup import handle_workspace_cleanup
+from modhelper_mcp.tools.dev_environment import handle_setup_dev_server, handle_launch_dev_client
+from modhelper_mcp.tools.template_config import handle_configure_template
+from modhelper_mcp.tools.cleanup import handle_workspace_cleanup
+
+# Phase 1 integrations
+from modhelper_mcp.tools.modding_knowledge import (
+    handle_explain_concept,
+    handle_get_example,
+    handle_search_modding_docs,
+    handle_get_minecraft_version_info,
+    handle_search_mappings,
+    handle_get_class_details,
+    handle_lookup_obfuscated,
+    handle_get_method_signature,
+    handle_list_mapping_versions,
+    handle_browse_package,
+    handle_search_mod_examples,
+    handle_get_mod_example,
+    handle_list_canonical_mods,
+    handle_list_mod_categories,
+    handle_get_mod_patterns,
+)
+from modhelper_mcp.tools.ingame_automation import (
+    handle_bot_connect,
+    handle_bot_disconnect,
+    handle_bot_move_control,
+    handle_bot_look_at,
+    handle_bot_get_position,
+    handle_bot_move_to,
+    handle_bot_send_chat,
+    handle_bot_check_inventory,
+    handle_bot_equip_item,
+    handle_bot_inventory_details,
+    handle_bot_toss_item,
+    handle_bot_get_nearby_entities,
+    handle_bot_attack_entity,
+    handle_bot_use_on_entity,
+    handle_bot_follow_entity,
+    handle_bot_dig_block,
+    handle_bot_place_block,
+    handle_bot_open_container,
+    handle_bot_withdraw_item,
+    handle_bot_deposit_item,
+    handle_bot_close_container,
+    handle_bot_get_recipes,
+    handle_bot_craft_item,
+    handle_bot_get_nearby_players,
+    handle_bot_get_server_info,
+)
 
 __version__ = "0.2.0"
 
@@ -112,6 +158,25 @@ TOOL_GROUPS: dict[str, set[str]] = {
     "git": {"clone_source_reference", "download_mdk_template"},
     "docs": {"search_reference_code", "sync_platform_documentation", "search_platform_documentation"},
     "dev": {"setup_dev_server", "launch_dev_client", "configure_mod_template", "cleanup_workspace_references"},
+    # Modding knowledge tools (SQLite-backed, require mcmodding-mcp indexer)
+    "knowledge": {
+        "explain_concept", "get_example", "search_modding_docs",
+        "get_minecraft_version_info", "search_mappings", "get_class_details",
+        "lookup_obfuscated", "get_method_signature", "list_mapping_versions",
+        "browse_package", "search_mod_examples", "get_mod_example",
+        "list_canonical_mods", "list_mod_categories", "get_mod_patterns",
+    },
+    # In-game automation tools (require Node.js + mineflayer npm packages)
+    "automation": {
+        "bot_connect", "bot_disconnect", "bot_move_control", "bot_look_at",
+        "bot_get_position", "bot_move_to", "bot_send_chat", "bot_check_inventory",
+        "bot_equip_item", "bot_inventory_details", "bot_toss_item",
+        "bot_get_nearby_entities", "bot_attack_entity", "bot_use_on_entity",
+        "bot_follow_entity", "bot_dig_block", "bot_place_block",
+        "bot_open_container", "bot_withdraw_item", "bot_deposit_item",
+        "bot_close_container", "bot_get_recipes", "bot_craft_item",
+        "bot_get_nearby_players", "bot_get_server_info",
+    },
 }
 
 
@@ -782,14 +847,454 @@ class McpServer:
                     str(args.get("mod_name", "")),
                 ),
             ),
+
+            # ================================================================ Modding Knowledge
+            # Tools backed by local SQLite databases populated by the mcmodding-mcp indexer.
+            # All 15 tools degrade gracefully (return helpful message) when DBs are absent.
+
+            "explain_concept": (
+                "Explain a Minecraft modding concept (mixin, registry, event, etc.) using indexed documentation. Uses FTS + LIKE fallback search.",
+                {
+                    "type": "object",
+                    "required": ["concept"],
+                    "properties": {
+                        "concept": {"type": "string", "description": "Concise term to explain, e.g. 'mixin', 'registry', 'sided logic'"},
+                    },
+                },
+                handle_explain_concept,
+            ),
+            "get_example": (
+                "Retrieve verified code examples from indexed documentation with optional language, loader, and version filters.",
+                {
+                    "type": "object",
+                    "required": ["topic"],
+                    "properties": {
+                        "topic":             {"type": "string"},
+                        "language":          {"type": "string"},
+                        "loader":            {"type": "string"},
+                        "minecraft_version": {"type": "string"},
+                        "limit":             {"type": "integer"},
+                    },
+                },
+                handle_get_example,
+            ),
+            "search_modding_docs": (
+                "Full-text search over indexed Minecraft modding documentation with category, loader, and version filters.",
+                {
+                    "type": "object",
+                    "required": ["query"],
+                    "properties": {
+                        "query":             {"type": "string"},
+                        "category":          {"type": "string"},
+                        "loader":            {"type": "string"},
+                        "minecraft_version": {"type": "string"},
+                        "include_code":      {"type": "boolean"},
+                        "limit":             {"type": "integer"},
+                    },
+                },
+                handle_search_modding_docs,
+            ),
+            "get_minecraft_version_info": (
+                "Return Minecraft version(s) present in the indexed documentation. Pass type='all' to list all versions.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "type": {"type": "string", "enum": ["latest", "all"]},
+                    },
+                },
+                handle_get_minecraft_version_info,
+            ),
+
+            # --- Parchment Mappings (optional SQLite database) ---
+            "search_mappings": (
+                "Search Minecraft class/method/field mappings from Parchment data. Returns deobfuscated names, param names, and Javadocs.",
+                {
+                    "type": "object",
+                    "required": ["query"],
+                    "properties": {
+                        "query":             {"type": "string"},
+                        "type":              {"type": "string", "enum": ["class", "method", "field", "all"]},
+                        "minecraft_version": {"type": "string"},
+                        "package_filter":    {"type": "string"},
+                        "include_javadoc":   {"type": "boolean"},
+                        "limit":             {"type": "integer"},
+                    },
+                },
+                handle_search_mappings,
+            ),
+            "get_class_details": (
+                "Get all mapped methods and fields for a specific Minecraft class with parameter names and Javadocs.",
+                {
+                    "type": "object",
+                    "required": ["class_name"],
+                    "properties": {
+                        "class_name":        {"type": "string"},
+                        "minecraft_version": {"type": "string"},
+                        "include_methods":   {"type": "boolean"},
+                        "include_fields":    {"type": "boolean"},
+                    },
+                },
+                handle_get_class_details,
+            ),
+            "lookup_obfuscated": (
+                "Resolve an obfuscated Minecraft name (e.g. m_46859_) to its deobfuscated name via Parchment mappings.",
+                {
+                    "type": "object",
+                    "required": ["obfuscated_name"],
+                    "properties": {
+                        "obfuscated_name":   {"type": "string"},
+                        "minecraft_version": {"type": "string"},
+                    },
+                },
+                handle_lookup_obfuscated,
+            ),
+            "get_method_signature": (
+                "Get the full signature, descriptor, parameters, and Javadoc of a specific Minecraft method.",
+                {
+                    "type": "object",
+                    "required": ["class_name", "method_name"],
+                    "properties": {
+                        "class_name":        {"type": "string"},
+                        "method_name":       {"type": "string"},
+                        "minecraft_version": {"type": "string"},
+                    },
+                },
+                handle_get_method_signature,
+            ),
+            "list_mapping_versions": (
+                "List all Minecraft versions available in the Parchment mappings database.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "include_stats": {"type": "boolean"},
+                    },
+                },
+                handle_list_mapping_versions,
+            ),
+            "browse_package": (
+                "Browse all mapped classes inside a specific Minecraft package (e.g. net.minecraft.world.level.block).",
+                {
+                    "type": "object",
+                    "required": ["package_name"],
+                    "properties": {
+                        "package_name":      {"type": "string"},
+                        "minecraft_version": {"type": "string"},
+                    },
+                },
+                handle_browse_package,
+            ),
+
+            # --- Canonical Mod Examples (optional SQLite database) ---
+            "search_mod_examples": (
+                "Search real-world code examples from popular open-source mods (Create, Botania, AE2). Filter by mod, category, pattern, complexity.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "query":         {"type": "string"},
+                        "mod":           {"type": "string"},
+                        "category":      {"type": "string"},
+                        "pattern_type":  {"type": "string"},
+                        "complexity":    {"type": "string", "enum": ["beginner", "intermediate", "advanced", "expert"]},
+                        "min_quality":   {"type": "number"},
+                        "featured_only": {"type": "boolean"},
+                        "limit":         {"type": "integer"},
+                    },
+                },
+                handle_search_mod_examples,
+            ),
+            "get_mod_example": (
+                "Get full details of a canonical mod example by ID: complete code, best practices, pitfalls, and related examples.",
+                {
+                    "type": "object",
+                    "required": ["id"],
+                    "properties": {
+                        "id":              {"type": "integer"},
+                        "include_related": {"type": "boolean"},
+                    },
+                },
+                handle_get_mod_example,
+            ),
+            "list_canonical_mods": (
+                "List all indexed canonical mods with example counts, star counts, and descriptions.",
+                {
+                    "type": "object",
+                    "properties": {
+                        "include_stats": {"type": "boolean"},
+                    },
+                },
+                handle_list_canonical_mods,
+            ),
+            "list_mod_categories": (
+                "List available pattern categories in the mod examples database with their example counts.",
+                {"type": "object", "properties": {}},
+                lambda args: handle_list_mod_categories(args),
+            ),
+            "get_mod_patterns": (
+                "List all specific implementation pattern types with example counts from indexed canonical mods.",
+                {"type": "object", "properties": {}},
+                lambda args: handle_get_mod_patterns(args),
+            ),
+
+            # ================================================================ In-Game Automation
+            # All 25 tools communicate with a long-lived mineflayer_worker.js child process.
+            # Requires Node.js 18+ and: npm install mineflayer mineflayer-pathfinder vec3
+            # CRITICAL: bot_connect accepts 'minecraft_version' to pin the protocol version,
+            # preventing packet desync between Forge 1.20.1 and NeoForge 1.21.1 servers.
+
+            "bot_connect": (
+                "Connect a MineFlayer bot to a Minecraft server. Pass minecraft_version ('1.20.1' or '1.21.1') to enforce the correct packet protocol.",
+                {
+                    "type": "object",
+                    "required": ["host", "username"],
+                    "properties": {
+                        "host":              {"type": "string", "description": "Server hostname or IP"},
+                        "port":              {"type": "integer", "description": "Server port (default 25565)"},
+                        "username":          {"type": "string", "description": "Bot username"},
+                        "password":          {"type": "string", "description": "Password for premium accounts"},
+                        "minecraft_version": {"type": "string", "description": "Target protocol version, e.g. '1.20.1' for Forge or '1.21.1' for NeoForge"},
+                    },
+                },
+                handle_bot_connect,
+            ),
+            "bot_disconnect": (
+                "Disconnect the active MineFlayer bot from the server.",
+                {"type": "object", "properties": {}},
+                handle_bot_disconnect,
+            ),
+            "bot_move_control": (
+                "Send a directional movement command (forward/back/left/right/jump/sprint/sneak/stop) for a given duration in seconds.",
+                {
+                    "type": "object",
+                    "required": ["action"],
+                    "properties": {
+                        "action":   {"type": "string", "enum": ["forward", "back", "left", "right", "jump", "sprint", "sneak", "stop"]},
+                        "duration": {"type": "number", "description": "Duration in seconds (default 1)"},
+                    },
+                },
+                handle_bot_move_control,
+            ),
+            "bot_look_at": (
+                "Rotate the bot to look at a specific world coordinate.",
+                {
+                    "type": "object",
+                    "required": ["x", "y", "z"],
+                    "properties": {
+                        "x": {"type": "number"},
+                        "y": {"type": "number"},
+                        "z": {"type": "number"},
+                    },
+                },
+                handle_bot_look_at,
+            ),
+            "bot_get_position": (
+                "Return the bot's current X/Y/Z world position.",
+                {"type": "object", "properties": {}},
+                handle_bot_get_position,
+            ),
+            "bot_move_to": (
+                "Pathfind the bot to a target block coordinate using mineflayer-pathfinder.",
+                {
+                    "type": "object",
+                    "required": ["x", "y", "z"],
+                    "properties": {
+                        "x": {"type": "number"},
+                        "y": {"type": "number"},
+                        "z": {"type": "number"},
+                    },
+                },
+                handle_bot_move_to,
+            ),
+            "bot_send_chat": (
+                "Send a chat message to the Minecraft server as the bot.",
+                {
+                    "type": "object",
+                    "required": ["message"],
+                    "properties": {"message": {"type": "string"}},
+                },
+                handle_bot_send_chat,
+            ),
+            "bot_check_inventory": (
+                "List all items currently in the bot's inventory.",
+                {"type": "object", "properties": {}},
+                handle_bot_check_inventory,
+            ),
+            "bot_equip_item": (
+                "Equip an inventory item to hand, head, torso, legs, or feet slot.",
+                {
+                    "type": "object",
+                    "required": ["item_name"],
+                    "properties": {
+                        "item_name":   {"type": "string"},
+                        "destination": {"type": "string", "enum": ["hand", "head", "torso", "legs", "feet"]},
+                    },
+                },
+                handle_bot_equip_item,
+            ),
+            "bot_inventory_details": (
+                "Return a rich inventory dump: held item, armor slots, all items with durability and enchantments.",
+                {"type": "object", "properties": {}},
+                handle_bot_inventory_details,
+            ),
+            "bot_toss_item": (
+                "Drop items from the bot's inventory onto the ground.",
+                {
+                    "type": "object",
+                    "required": ["item_name"],
+                    "properties": {
+                        "item_name": {"type": "string"},
+                        "amount":    {"type": "integer"},
+                    },
+                },
+                handle_bot_toss_item,
+            ),
+            "bot_get_nearby_entities": (
+                "List all entities within a radius of the bot, grouped by type with distances.",
+                {
+                    "type": "object",
+                    "properties": {"range": {"type": "integer", "description": "Search radius in blocks (default 10)"}},
+                },
+                handle_bot_get_nearby_entities,
+            ),
+            "bot_attack_entity": (
+                "Attack an entity by its runtime entity ID (use bot_get_nearby_entities to find IDs).",
+                {
+                    "type": "object",
+                    "required": ["entity_id"],
+                    "properties": {"entity_id": {"type": "integer"}},
+                },
+                handle_bot_attack_entity,
+            ),
+            "bot_use_on_entity": (
+                "Right-click / use the held item on a specific entity by ID.",
+                {
+                    "type": "object",
+                    "required": ["entity_id"],
+                    "properties": {"entity_id": {"type": "integer"}},
+                },
+                handle_bot_use_on_entity,
+            ),
+            "bot_follow_entity": (
+                "Continuously pathfind toward an entity, maintaining a target distance.",
+                {
+                    "type": "object",
+                    "required": ["entity_id"],
+                    "properties": {
+                        "entity_id": {"type": "integer"},
+                        "distance":  {"type": "integer", "description": "Blocks to maintain from entity (default 2)"},
+                    },
+                },
+                handle_bot_follow_entity,
+            ),
+            "bot_dig_block": (
+                "Dig the block at the specified world coordinates using the bot's held tool.",
+                {
+                    "type": "object",
+                    "required": ["x", "y", "z"],
+                    "properties": {
+                        "x": {"type": "number"},
+                        "y": {"type": "number"},
+                        "z": {"type": "number"},
+                    },
+                },
+                handle_bot_dig_block,
+            ),
+            "bot_place_block": (
+                "Place an item from inventory as a block at the given coordinates. The worker tries all six faces.",
+                {
+                    "type": "object",
+                    "required": ["x", "y", "z", "item_name"],
+                    "properties": {
+                        "x":         {"type": "number"},
+                        "y":         {"type": "number"},
+                        "z":         {"type": "number"},
+                        "item_name": {"type": "string"},
+                    },
+                },
+                handle_bot_place_block,
+            ),
+            "bot_open_container": (
+                "Open a container block (chest, barrel, furnace, hopper, shulker, etc.) at coordinates.",
+                {
+                    "type": "object",
+                    "required": ["x", "y", "z"],
+                    "properties": {
+                        "x": {"type": "number"},
+                        "y": {"type": "number"},
+                        "z": {"type": "number"},
+                    },
+                },
+                handle_bot_open_container,
+            ),
+            "bot_withdraw_item": (
+                "Withdraw items from the currently open container into the bot's inventory.",
+                {
+                    "type": "object",
+                    "required": ["item_name"],
+                    "properties": {
+                        "item_name": {"type": "string"},
+                        "amount":    {"type": "integer"},
+                    },
+                },
+                handle_bot_withdraw_item,
+            ),
+            "bot_deposit_item": (
+                "Deposit items from the bot's inventory into the currently open container.",
+                {
+                    "type": "object",
+                    "required": ["item_name"],
+                    "properties": {
+                        "item_name": {"type": "string"},
+                        "amount":    {"type": "integer"},
+                    },
+                },
+                handle_bot_deposit_item,
+            ),
+            "bot_close_container": (
+                "Close the currently open container window.",
+                {"type": "object", "properties": {}},
+                handle_bot_close_container,
+            ),
+            "bot_get_recipes": (
+                "List available crafting recipes, optionally filtered by output item name.",
+                {
+                    "type": "object",
+                    "properties": {"filter": {"type": "string", "description": "Filter recipes by item name"}},
+                },
+                handle_bot_get_recipes,
+            ),
+            "bot_craft_item": (
+                "Craft an item using available inventory materials and the first matching recipe.",
+                {
+                    "type": "object",
+                    "required": ["item_name"],
+                    "properties": {
+                        "item_name": {"type": "string"},
+                        "count":     {"type": "integer"},
+                    },
+                },
+                handle_bot_craft_item,
+            ),
+            "bot_get_nearby_players": (
+                "List all other players currently visible to the bot with distances.",
+                {"type": "object", "properties": {}},
+                handle_bot_get_nearby_players,
+            ),
+            "bot_get_server_info": (
+                "Return live server info: host, version, gamemode, difficulty, time, health, food.",
+                {"type": "object", "properties": {}},
+                handle_bot_get_server_info,
+            ),
         }
 
         # --- Tool filtering ---
-        # Default: ALL tools are disabled. You must explicitly opt in via MINECRAFT_MCP_ENABLED_TOOLS.
-        # Set it in the env block of mcp_config.json to activate one or more groups.
+        # Default: ALL tools are disabled. Set MODHELPER_MCP_ENABLED_TOOLS (or legacy MINECRAFT_MCP_ENABLED_TOOLS).
         import os as _os
 
-        enabled_env = _os.environ.get("MINECRAFT_MCP_ENABLED_TOOLS", "").strip()
+        enabled_env = (
+            _os.environ.get("MODHELPER_MCP_ENABLED_TOOLS")
+            or _os.environ.get("MINECRAFT_MCP_ENABLED_TOOLS")
+            or ""
+        ).strip()
         if enabled_env:
             # Build the allowed set from comma-separated group names or exact tool names
             allowed: set[str] = set()
@@ -811,9 +1316,11 @@ class McpServer:
             self.tools.clear()
 
         # Optional secondary filter: remove specific tools from an already-enabled group.
-        # Example: enable curseforge but exclude the dependency resolver tool:
-        #   "MINECRAFT_MCP_DISABLED_TOOLS": "curseforge_download_with_dependencies"
-        disabled_env = _os.environ.get("MINECRAFT_MCP_DISABLED_TOOLS", "").strip()
+        disabled_env = (
+            _os.environ.get("MODHELPER_MCP_DISABLED_TOOLS")
+            or _os.environ.get("MINECRAFT_MCP_DISABLED_TOOLS")
+            or ""
+        ).strip()
         for entry in disabled_env.split(","):
             entry = entry.strip().lower()
             if not entry:
@@ -838,7 +1345,7 @@ class McpServer:
                 return self.result(message, {
                     "protocolVersion": requested_version,
                     "capabilities": {"tools": {}},
-                    "serverInfo": {"name": "minecraft-mcp", "version": __version__},
+                    "serverInfo": {"name": "modhelper-mcp", "version": __version__},
                 })
             if method == "tools/list":
                 return self.result(message, {"tools": self._tool_descriptions()})

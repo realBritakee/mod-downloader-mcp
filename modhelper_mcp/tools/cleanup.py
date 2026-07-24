@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from minecraft_mcp.core.utils import find_workspace_root, safe_rmtree
+from modhelper_mcp.core.utils import find_workspace_root, safe_rmtree
 
 
 def handle_workspace_cleanup(

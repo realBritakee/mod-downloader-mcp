@@ -4,7 +4,7 @@ import os
 import subprocess
 from typing import Any
 
-from minecraft_mcp.core.utils import download_git_template_path, find_workspace_root
+from modhelper_mcp.core.utils import download_git_template_path, find_workspace_root
 
 
 def handle_sync_platform_documentation(platform: str) -> dict[str, Any]:

@@ -1,13 +1,14 @@
 {
-  "name": "@britakee/minecraft-mcp",
-  "version": "0.2.1",
-  "description": "Minecraft MCP Server - Modrinth, CurseForge, MDKs, Docs, and Dev Tools",
-  "main": "bin/minecraft-mcp.js",
+  "name": "modhelper-mcp",
+  "version": "0.3.0",
+  "description": "Unified Super-Server for Minecraft Modding - 81 tools spanning Modrinth, CurseForge, Nexus, Thunderstore, Steam, MDKs, Docs, SQLite Knowledge, and MineFlayer In-Game Automation",
+  "main": "bin/modhelper-mcp.js",
   "bin": {
-    "minecraft-mcp": "bin/minecraft-mcp.js"
+    "modhelper-mcp": "bin/modhelper-mcp.js",
+    "minecraft-mcp": "bin/modhelper-mcp.js"
   },
   "scripts": {
-    "start": "node bin/minecraft-mcp.js"
+    "start": "node bin/modhelper-mcp.js"
   },
   "repository": {
     "type": "git",
@@ -16,11 +17,14 @@
   "keywords": [
     "mcp",
     "minecraft",
+    "modding",
     "modrinth",
     "curseforge",
     "neoforge",
     "forge",
-    "fabric"
+    "fabric",
+    "mineflayer",
+    "parchment"
   ],
   "author": "Britakee",
   "license": "MIT"

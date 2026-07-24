@@ -1,67 +1,65 @@
-# Minecraft-MCP
+# 🛠️ ModHelper-MCP
 
-Local Model Context Protocol (MCP) server providing official API integrations for Modrinth, CurseForge, Nexus Mods, Thunderstore, Steam Workshop, offline platform documentation, automated MDK bootstrapping, and dev-environment execution.
+**Unified Super-Server for Minecraft Modding & In-Game Automation**
+
+`ModHelper-MCP` is an all-in-one Model Context Protocol (MCP) server providing **81 tools** across modding platforms, documentation search, project scaffolding, SQLite modding knowledge engines, and live MineFlayer in-game bot automation.
 
 ---
 
-## ⚡ Quick Start
+## 🚀 Features & Tool Groups (81 Tools Total)
 
-```bash
-git clone https://github.com/realBritakee/minecraft-mcp.git
-cd minecraft-mcp
-pip install -e .
-```
+All tools are organized into 9 logical groups. Activate the groups you need via `MODHELPER_MCP_ENABLED_TOOLS` in your `mcp_config.json`.
+
+| Group | Tools | Description |
+|---|---|---|
+| `modrinth` | 10 | Search Modrinth projects, versions, download files, check updates, resolve dependencies. |
+| `curseforge` | 9 | Search CurseForge mods, files, download links, resolve full dependency trees. |
+| `nexus` | 7 | Validate API keys, search games, fetch mod files, resolve official CDN download links. |
+| `thunderstore` | 5 | Search communities, browse package manifests, download zip bundles. |
+| `steam` | 4 | Search Steam Workshop items, fetch details, resolve download URLs. |
+| `git` | 2 | Clone external reference mods, download official MDK templates (NeoForge/Forge/Fabric). |
+| `docs` | 3 | Sync platform documentation, full-text search reference code and documentation files. |
+| `dev` | 4 | Bootstrap dev servers, launch dev clients, refactor template packages, cleanup caches. |
+| `knowledge` | 15 | Explain modding concepts, search docs (FTS), Parchment mappings (class/method/field/obf lookup), search canonical mod examples (Create, Botania, AE2). |
+| `automation` | 25 | Live MineFlayer in-game bot control: movement, pathfinding, digging, placing, inventory, containers, crafting, trading, entity interaction. |
 
 ---
 
 ## ⚙️ IDE Configuration (`mcp_config.json`)
 
-All tools are **disabled by default**. Set `MINECRAFT_MCP_ENABLED_TOOLS` to activate the groups you need.
+All tools are **disabled by default**. Set `MODHELPER_MCP_ENABLED_TOOLS` to activate the groups you need.
 
-Available Group Names:
+### Option A: Via `npx` (Recommended)
 
-| Group | Activates |
-|---|---|
-| `modrinth` | 10 Modrinth tools |
-| `curseforge` | 9 CurseForge tools |
-| `nexus` | 7 Nexus Mods tools |
-| `thunderstore` | 5 Thunderstore tools |
-| `steam` | 4 Steam Workshop tools |
-| `git` | clone_source_reference, download_mdk_template |
-| `docs` | search_reference_code, sync_platform_documentation, search_platform_documentation |
-| `dev` | setup_dev_server, launch_dev_client, configure_mod_template, cleanup_workspace_references |
-
-Add to your `mcp_config.json`:
-
-### Option A: Via `npx`
 ```json
 {
   "mcpServers": {
-    "minecraft-mcp": {
+    "modhelper-mcp": {
       "command": "npx",
-      "args": ["-y", "@britakee/minecraft-mcp"],
+      "args": ["-y", "@britakee/modhelper-mcp"],
       "env": {
         "CURSEFORGE_API_KEY": "YOUR_CURSEFORGE_API_KEY",
         "MODRINTH_API_KEY": "YOUR_MODRINTH_API_KEY",
-        "MINECRAFT_MCP_ENABLED_TOOLS": "modrinth,curseforge,dev,docs,git"
+        "MODHELPER_MCP_ENABLED_TOOLS": "modrinth,curseforge,knowledge,automation,dev,docs,git"
       }
     }
   }
 }
 ```
 
-### Option B: Direct Local Development (Python `cwd`)
+### Option B: Local Python Module
+
 ```json
 {
   "mcpServers": {
-    "minecraft-mcp": {
+    "modhelper-mcp": {
       "command": "python",
-      "args": ["-m", "minecraft_mcp.server"],
-      "cwd": "/path/to/cloned/minecraft-mcp",
+      "args": ["-m", "modhelper_mcp.server"],
+      "cwd": "C:\\path\\to\\minecraft-mcp",
       "env": {
         "CURSEFORGE_API_KEY": "YOUR_CURSEFORGE_API_KEY",
         "MODRINTH_API_KEY": "YOUR_MODRINTH_API_KEY",
-        "MINECRAFT_MCP_ENABLED_TOOLS": "modrinth,curseforge,dev,docs,git"
+        "MODHELPER_MCP_ENABLED_TOOLS": "modrinth,curseforge,knowledge,automation"
       }
     }
   }
@@ -70,40 +68,44 @@ Add to your `mcp_config.json`:
 
 ---
 
-## 🔑 Environment Variables & API Keys
+## 🔑 Environment Variables & Group Options
 
-Keys can be set in `mcp_config.json` or sourced via a local `.secrets` file:
-
-| Key | Description | Requirement |
-|---|---|---|
-| `CURSEFORGE_API_KEY` | Official CurseForge API token (`x-api-key`) | Required for CurseForge tools |
-| `MODRINTH_API_KEY` | Modrinth API token | Optional (increases rate limits) |
-| `STEAM_API_KEY` | Steam Web API Key | Required for Steam Workshop search |
-| `NEXUS_API_KEY` | Nexus Mods API key | Optional (required only when calling Nexus tools) |
-| `THUNDERSTORE_API_KEY` | Thunderstore Bearer token | Optional |
+| Variable | Description |
+|---|---|
+| `MODHELPER_MCP_ENABLED_TOOLS` | Comma-separated active groups: `modrinth,curseforge,nexus,thunderstore,steam,git,docs,dev,knowledge,automation` |
+| `MODHELPER_MCP_DISABLED_TOOLS` | Optional: remove specific individual tools from an enabled group |
+| `CURSEFORGE_API_KEY` | Official CurseForge API token (`x-api-key`) |
+| `MODRINTH_API_KEY` | Optional Modrinth API token (increases rate limits) |
+| `NEXUS_API_KEY` | Optional Nexus Mods API Key |
+| `STEAM_API_KEY` | Optional Steam Web API Key |
+| `MCMODDING_DATA_DIR` | Custom path to mcmodding SQLite databases (default: `./data/mcmodding`) |
 
 ---
 
-## 🛠️ Tool Summary (44 Tools Registered)
+## 🤖 Protocol Safety for In-Game Bot Automation
 
-### 📦 Mod Search & Download
-* **Modrinth**: `modrinth_search`, `modrinth_get_project`, `modrinth_get_project_versions`, `modrinth_get_best_version`, `modrinth_get_version`, `modrinth_get_download_url`, `modrinth_download_file`, `modrinth_check_for_update`, `modrinth_get_dependencies`, `modrinth_download_with_dependencies`
-* **CurseForge**: `curseforge_list_games`, `curseforge_search_mods`, `curseforge_get_mod`, `curseforge_get_mod_files`, `curseforge_get_best_file`, `curseforge_get_download_url`, `curseforge_download_file`, `curseforge_get_mod_dependencies`, `curseforge_download_with_dependencies`
-* **Nexus Mods**: `validate_api_key`, `find_games`, `search_mods`, `get_mod`, `list_mod_files`, `get_download_links`, `download_mod_file`
-* **Thunderstore**: `thunderstore_list_communities`, `thunderstore_search_packages`, `thunderstore_get_package`, `thunderstore_get_package_version`, `thunderstore_download_package`
-* **Steam Workshop**: `steam_search_workshop`, `steam_get_workshop_details`, `steam_get_workshop_download_info`, `steam_download_workshop_file`
+When using `bot_connect`, specify `minecraft_version` to pin the exact protocol version:
+- Pass `"1.20.1"` when connecting to a Forge / Fabric 1.20.1 server.
+- Pass `"1.21.1"` when connecting to a NeoForge / Fabric 1.21.1 server.
 
-### 🏗️ Source References & MDK Management
-* `clone_source_reference`: Resolves GitHub repository URLs from Modrinth/CurseForge metadata and shallow-clones (`--depth 1`) into `references/mc_VERSION/LOADER/NAME`.
-* `download_mdk_template`: Shallow-clones official MDKs/templates (`neoforge`, `forge`, `fabric`, `multiloader`, `stonecutter`) into `references/mdks/` or `references/templates/`. Handles automatic fallback from ModDevGradle to NeoGradle for older NeoForge versions.
+This enforces correct MineFlayer packet serialization and registry loading, avoiding protocol desync errors on multi-version test servers.
 
-### 🔍 Code & Offline Documentation Search
-* `search_reference_code`: Line-by-line local code search across cloned reference repos under `references/` (capped at 50 matches).
-* `sync_platform_documentation`: Shallow-clones/updates raw markdown docs into `docs/` (`neoforge`, `forge`, `fabric`).
-* `search_platform_documentation`: Line-by-line offline documentation search in `docs/` (capped at 30 matches).
+---
 
-### 🖥️ Dev Environment & Templating
-* `setup_dev_server`: Bootstraps headless test servers under `run/server_VERSION_LOADER` with auto EULA acceptance (`eula=true`) and `start_dev_server.bat` generation.
-* `launch_dev_client`: Non-blocking asynchronous launch of `gradlew runClient` in a separate console window.
-* `configure_mod_template`: Automates refactoring boilerplate placeholders (mod ID, group ID, author) and restructures Java package directories (`com/example` -> `group_id`).
-* `cleanup_workspace_references`: Safely removes cached reference folders under `references/` and `docs/` (`all`, `mdks`, `templates`, `docs`, `specific_mod`).
+## 📦 Installation & Setup
+
+1. **Python dependencies:** Python 3.10+
+   ```bash
+   pip install -e .
+   ```
+2. **In-game automation dependencies (optional):** Node.js 18+
+   ```bash
+   npm install mineflayer mineflayer-pathfinder vec3
+   ```
+
+---
+
+## 📄 License & Credits
+
+- Created by **Britakee** (Britakee Studios)
+- Distributed under the MIT License.

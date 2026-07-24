@@ -8,8 +8,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
-from minecraft_mcp.core.config import Config, split_csv
-from minecraft_mcp.core.utils import (
+from modhelper_mcp.core.config import Config, split_csv
+from modhelper_mcp.core.utils import (
     clamp,
     download_uri,
     filename_from_uri,
@@ -326,7 +326,7 @@ def slim_modrinth_project(project: dict[str, Any]) -> dict[str, Any]:
 
 
 def slim_modrinth_version(version: dict[str, Any]) -> dict[str, Any]:
-    from minecraft_mcp.core.utils import list_or_empty
+    from modhelper_mcp.core.utils import list_or_empty
     return {
         "id": version.get("id"),
         "project_id": version.get("project_id"),

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
-from minecraft_mcp.core.utils import find_workspace_root
+from modhelper_mcp.core.utils import find_workspace_root
 
 
 def handle_setup_dev_server(loader: str, game_version: str, specific_version: str = "") -> dict[str, Any]:
