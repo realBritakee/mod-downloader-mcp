@@ -1,7 +1,37 @@
+# Byte-compiled / optimized / DLL files
 __pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+downloads/
+*.egg-info/
+*.egg
+MANIFEST
+*.tgz
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Unit test / coverage reports
 .pytest_cache/
 .mypy_cache/
-.venv/
+.ruff_cache/
+
+# Environments & secrets
 .env
-*.pyc
-downloads/
+.venv
+env/
+venv/
+.secrets
+
+# IDE & OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
